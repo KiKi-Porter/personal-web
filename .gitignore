@@ -1,0 +1,39 @@
+# 依赖
+node_modules
+server/node_modules
+
+# 构建产物
+dist
+dist-ssr
+dist-check
+dist-message-check
+
+# 环境变量与敏感信息
+.env
+.env.local
+*.local
+server/.env
+SMTP.txt
+
+# 开发/测试临时文件
+.tools
+preview
+.shotsaj
+.shotsz
+3d-out
+docs
+exports
+tools
+kiki-site-deploy.zip
+.venv
+venv
+
+# 原始素材目录（已处理并放入 public/，避免仓库重复臃肿）
+卡通形象
+小游戏
+爱好
+
+# 系统文件
+.DS_Store
+Thumbs.db
+.vite
