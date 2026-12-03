@@ -3020,13 +3020,16 @@ body {
 .photo-stage--7 .photo:nth-child(7) { left: 60%; top: 56%; width: 22%; height: 38%; }
 
 .photo-stage--5 {
-  transform: translateY(-36px);
+  /* 5 张唱片铺满整个画板：上排 3 张、下排 2 张，横向填满、纵向铺开 */
+  transform: none;
 }
-.photo-stage--5 .photo:nth-child(1) { left: 2%;  top: 3%;  width: 20%; height: auto; }
-.photo-stage--5 .photo:nth-child(2) { left: 25%; top: 10%; width: 20%; height: auto; }
-.photo-stage--5 .photo:nth-child(3) { left: 48%; top: 2%;  width: 20%; height: auto; }
-.photo-stage--5 .photo:nth-child(4) { left: 71%; top: 9%;  width: 20%; height: auto; }
-.photo-stage--5 .photo:nth-child(5) { left: 37%; top: 40%; width: 20%; height: auto; }
+/* 上排 3 张 */
+.photo-stage--5 .photo:nth-child(1) { left: 3%;  top: 4%;  width: 28%; height: auto; }
+.photo-stage--5 .photo:nth-child(2) { left: 36%; top: 2%;  width: 28%; height: auto; }
+.photo-stage--5 .photo:nth-child(3) { left: 69%; top: 5%;  width: 28%; height: auto; }
+/* 下排 2 张，居中分布填充下半区 */
+.photo-stage--5 .photo:nth-child(4) { left: 16%; top: 45%; width: 28%; height: auto; }
+.photo-stage--5 .photo:nth-child(5) { left: 55%; top: 47%; width: 28%; height: auto; }
 
 /* 音乐照片：正圆外框（.photo 不转，内层 .photo__disc 旋转） */
 .photo--disc {
