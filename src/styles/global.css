@@ -3024,12 +3024,12 @@ body {
   transform: none;
 }
 /* 上排 3 张 */
-.photo-stage--5 .photo:nth-child(1) { left: 3%;  top: 4%;  width: 28%; height: auto; }
-.photo-stage--5 .photo:nth-child(2) { left: 36%; top: 2%;  width: 28%; height: auto; }
-.photo-stage--5 .photo:nth-child(3) { left: 69%; top: 5%;  width: 28%; height: auto; }
-/* 下排 2 张，居中分布填充下半区 */
-.photo-stage--5 .photo:nth-child(4) { left: 16%; top: 45%; width: 28%; height: auto; }
-.photo-stage--5 .photo:nth-child(5) { left: 55%; top: 47%; width: 28%; height: auto; }
+.photo-stage--5 .photo:nth-child(1) { left: 3%;  top: 2%;  width: 28%; height: auto; }
+.photo-stage--5 .photo:nth-child(2) { left: 36%; top: 0%;  width: 28%; height: auto; }
+.photo-stage--5 .photo:nth-child(3) { left: 69%; top: 3%;  width: 28%; height: auto; }
+/* 下排 2 张，上移并居中，保证底部完整露出、不被裁切 */
+.photo-stage--5 .photo:nth-child(4) { left: 16%; top: 38%; width: 28%; height: auto; }
+.photo-stage--5 .photo:nth-child(5) { left: 55%; top: 40%; width: 28%; height: auto; }
 
 /* 音乐照片：正圆外框（.photo 不转，内层 .photo__disc 旋转） */
 .photo--disc {

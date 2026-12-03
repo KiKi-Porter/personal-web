@@ -85,7 +85,13 @@ export default function Hobbies() {
 function assetUrl(path) {
   if (!path) return ''
   if (/^https?:\/\//.test(path)) return path
-  return `${import.meta.env.BASE_URL}hobbies/${path}`
+  // 逐段编码：保留目录分隔符，但把文件名中的空格、+、&、括号等特殊字符正确编码，
+  // 否则浏览器请求会 404（例如 & 会被当成参数分隔、+ 会被解码成空格）。
+  const encoded = path
+    .split('/')
+    .map((seg) => encodeURIComponent(seg))
+    .join('/')
+  return `${import.meta.env.BASE_URL}hobbies/${encoded}`
 }
 
 // 均匀又随机地分布角度（伪随机但每张不同、范围 ±12°）
