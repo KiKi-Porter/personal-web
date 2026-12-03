@@ -25,12 +25,6 @@ export default function App() {
     }
   }, [])
 
-  // 访问计数：页面加载时上报一次（前端不显示）
-  useEffect(() => {
-    const api = import.meta.env.VITE_API_BASE || ''
-    fetch(`${api}/api/visit`, { method: 'POST' }).catch(() => {})
-  }, [])
-
   return (
     <>
       <div className="scrollbar" style={{ width: `${progress}%` }} aria-hidden="true" />

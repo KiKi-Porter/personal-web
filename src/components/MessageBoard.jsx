@@ -1,8 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
-// 后端地址：部署到云服务器后改成你的公网地址，例如 https://api.example.com
-const API_BASE = import.meta.env.VITE_API_BASE || ''
+/**
+ * 留言板 —— 静态站点方案（无需自建后端）。
+ *
+ * 通过 Web3Forms 免费表单服务，把留言直接发送到站主邮箱。
+ * 配置方式：在 https://web3forms.com 用你的收件邮箱免费获取一个 Access Key，
+ * 然后二选一：
+ *   1) 在项目根目录建 .env.local，写 VITE_WEB3FORMS_KEY=你的key
+ *   2) 或直接改下面 DEFAULT_KEY 的默认值
+ * 留空时会在控制台提示未配置，发送会失败。
+ */
+const DEFAULT_KEY = '' // 例：'a1b2c3d4-....'
+const WEB3FORMS_KEY = import.meta.env.VITE_WEB3FORMS_KEY || DEFAULT_KEY
+const ENDPOINT = 'https://api.web3forms.com/submit'
 
 export default function MessageBoard({ open, onClose }) {
   const [messages, setMessages] = useState([])
@@ -36,28 +47,38 @@ export default function MessageBoard({ open, onClose }) {
     const value = text.trim()
     if (!value || status === 'sending') return
 
+    if (!WEB3FORMS_KEY) {
+      setStatus('error')
+      setErrorMsg('留言服务尚未配置（缺少 Web3Forms Access Key）')
+      return
+    }
+
     setStatus('sending')
     setErrorMsg('')
 
     try {
-      const res = await fetch(`${API_BASE}/api/message`, {
+      const res = await fetch(ENDPOINT, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: value, replyEmail: email.trim() }),
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          access_key: WEB3FORMS_KEY,
+          subject: '【网站留言】访客留言',
+          from_name: 'KiKi 个人网站留言板',
+          message: value,
+          // 若访客留了邮箱，一并在通知里带上，方便直接回复
+          reply_email: email.trim() || '（未留邮箱，无法回复）',
+        }),
       })
       const data = await res.json().catch(() => ({}))
-      if (res.ok && data.ok) {
-        setMessages((m) => [
-          ...m,
-          { id: Date.now(), text: value, self: true },
-        ])
+      if (res.ok && data.success) {
+        setMessages((m) => [...m, { id: Date.now(), text: value, self: true }])
         setText('')
         setEmail('')
         setStatus('sent')
         setTimeout(() => setStatus('idle'), 2200)
       } else {
         setStatus('error')
-        setErrorMsg(data.error || '发送失败，请稍后再试')
+        setErrorMsg(data.message || '发送失败，请稍后再试')
       }
     } catch {
       setStatus('error')
