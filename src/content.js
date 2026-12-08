@@ -84,7 +84,10 @@ export const about = {
       title:
         'CpuPDB: a Conformational Pocket-Universe database integrating experimental, dynamic and predicted binding-site evidence',
       note: 'JCIM 在审',
-      href: 'https://www.cpupdb.com/',
+      href: 'https://doi.org/10.1021/acs.jcim.6c03127',
+      // 括号内的补充链接（如数据库网址），会显示在标题正文之后
+      linkLabel: '(CpuPDB)',
+      linkHref: 'https://www.cpupdb.com/',
     },
     {
       title:

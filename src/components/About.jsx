@@ -68,6 +68,19 @@ export default function About() {
                   <a className="research__title" href={r.href} target="_blank" rel="noreferrer">
                     {r.title}
                   </a>
+                  {r.linkLabel && r.linkHref && (
+                    <>
+                      {' '}
+                      <a
+                        className="research__title research__link"
+                        href={r.linkHref}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {r.linkLabel}
+                      </a>
+                    </>
+                  )}
                 </li>
               ))}
             </ol>
