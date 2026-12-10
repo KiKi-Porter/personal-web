@@ -1,14 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { hobbies } from '../content.js'
 import SectionHeading from './SectionHeading.jsx'
-import Reveal from './Reveal.jsx'
+import HobbyDesk from './HobbyDesk.jsx'
 
 export default function Hobbies() {
-  const [openIndex, setOpenIndex] = useState(null)
+  const [openId, setOpenId] = useState(null)
   const [origin, setOrigin] = useState(null)
-  const hobby = openIndex === null ? null : hobbies[openIndex]
+  const hobby = hobbies.find((entry) => entry.id === openId)
 
-  const open = (i, el) => {
+  const open = (id, el) => {
     if (el) {
       const r = el.getBoundingClientRect()
       setOrigin({
@@ -20,21 +20,16 @@ export default function Hobbies() {
         cy: r.top + r.height / 2,
       })
     }
-    setOpenIndex(i)
+    setOpenId(id)
   }
 
   useEffect(() => {
-    if (openIndex === null) return undefined
-    const onKey = (e) => {
-      if (e.key === 'Escape') setOpenIndex(null)
-    }
+    if (openId === null) return undefined
     document.body.style.overflow = 'hidden'
-    window.addEventListener('keydown', onKey)
     return () => {
       document.body.style.overflow = ''
-      window.removeEventListener('keydown', onKey)
     }
-  }, [openIndex])
+  }, [openId])
 
   return (
     <section id="hobbies" className="section section--tint">
@@ -45,37 +40,14 @@ export default function Hobbies() {
           desc="工作之外，把时间花在这些地方。"
         />
 
-        <div className={`shelf ${openIndex !== null ? 'is-reading' : ''}`}>
-          <div className="shelf__books">
-            {hobbies.map((h, i) => (
-              <Reveal key={h.title} delay={i * 70}>
-                <button
-                  type="button"
-                  className={`bookcover bookcover--${h.coverTheme || 'teal'} ${openIndex !== null && openIndex !== i ? 'is-dimmed' : ''} ${openIndex === i ? 'is-picked' : ''}`}
-                  onClick={(e) => open(i, e.currentTarget)}
-                  aria-label={`翻开《${h.title}》`}
-                >
-                  <span className="bookcover__spine" aria-hidden="true" />
-                  <span className="bookcover__frame">
-                    <span className="bookcover__icon" aria-hidden="true">{h.icon}</span>
-                    <span className="bookcover__title">{h.title}</span>
-                    <span className="bookcover__rule" aria-hidden="true" />
-                    <span className="bookcover__sub">{h.desc}</span>
-                  </span>
-                  <span className="bookcover__hint" aria-hidden="true">翻开 →</span>
-                </button>
-              </Reveal>
-            ))}
-          </div>
-          <div className="shelf__plank" aria-hidden="true" />
-        </div>
+        <HobbyDesk hobbies={hobbies} onOpen={open} />
       </div>
 
       {hobby && (
         <BookReader
           hobby={hobby}
           origin={origin}
-          onClose={() => setOpenIndex(null)}
+          onClose={() => setOpenId(null)}
         />
       )}
     </section>

@@ -133,6 +133,7 @@ export const about = {
 
 export const hobbies = [
   {
+    id: 'reading',
     icon: '📚',
     title: '阅读',
     coverTheme: 'teal',
@@ -150,6 +151,7 @@ export const hobbies = [
     ],
   },
   {
+    id: 'music',
     icon: '🎧',
     title: '音乐',
     coverTheme: 'indigo',
@@ -164,6 +166,7 @@ export const hobbies = [
     ],
   },
   {
+    id: 'movie',
     icon: '🎬',
     title: '影视',
     coverTheme: 'rose',
@@ -179,6 +182,7 @@ export const hobbies = [
     ],
   },
   {
+    id: 'sport',
     icon: '🏃',
     title: '运动',
     coverTheme: 'amber',
@@ -195,6 +199,7 @@ export const hobbies = [
     ],
   },
   {
+    id: 'esports',
     icon: '🎮',
     title: '电竞',
     coverTheme: 'violet',
@@ -210,6 +215,7 @@ export const hobbies = [
     ],
   },
   {
+    id: 'album',
     icon: '📷',
     title: '相册',
     coverTheme: 'emerald',
