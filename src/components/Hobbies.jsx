@@ -84,8 +84,8 @@ export default function Hobbies() {
         }}
       />
       {miniVisible && trackIndex !== null && openId !== 'music' && createPortal(
-        <aside className="music-mini" aria-label="迷你音乐播放器">
-          <img src={assetUrl(tracks[trackIndex].cover)} alt="" />
+        <DraggableMiniPlayer>
+          <img src={assetUrl(tracks[trackIndex].cover)} alt="" draggable="false" />
           <div className="music-mini__body">
             <strong aria-live="polite">{tracks[trackIndex].title}</strong>
             <div className="music-mini__controls">
@@ -97,7 +97,7 @@ export default function Hobbies() {
           {paused && <button type="button" className="music-mini__close" aria-label="关闭迷你播放器" onClick={() => setMiniVisible(false)}>×</button>}
           <div className="music-mini__progress" aria-hidden="true"><span style={{ width: `${progress}%` }} /></div>
           {playError && <small role="status">播放失败，请重试</small>}
-        </aside>, document.body
+        </DraggableMiniPlayer>, document.body
       )}
       {hobby && (
         <BookReader
@@ -112,6 +112,52 @@ export default function Hobbies() {
         />
       )}
     </section>
+  )
+}
+
+function DraggableMiniPlayer({ children }) {
+  const panel = useRef(null)
+  const drag = useRef(null)
+  const [position, setPosition] = useState(null)
+
+  function constrain(x, y) {
+    const { width, height } = panel.current.getBoundingClientRect()
+    return {
+      left: Math.max(0, Math.min(x, document.documentElement.clientWidth - width)),
+      top: Math.max(0, Math.min(y, window.innerHeight - height)),
+    }
+  }
+
+  useEffect(() => {
+    const resize = () => setPosition((current) => current && constrain(current.left, current.top))
+    const observer = new ResizeObserver(resize)
+    observer.observe(panel.current)
+    window.addEventListener('resize', resize)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', resize)
+    }
+  }, [])
+
+  function startDrag(event) {
+    if (!event.isPrimary || event.button !== 0 || event.target.closest('button')) return
+    const { left, top } = panel.current.getBoundingClientRect()
+    drag.current = { id: event.pointerId, x: event.clientX - left, y: event.clientY - top }
+    panel.current.setPointerCapture(event.pointerId)
+  }
+
+  function move(event) {
+    if (event.pointerId !== drag.current?.id) return
+    setPosition(constrain(event.clientX - drag.current.x, event.clientY - drag.current.y))
+  }
+
+  return (
+    <aside ref={panel} className="music-mini" aria-label="迷你音乐播放器"
+      style={position && { ...position, right: 'auto', bottom: 'auto' }}
+      onPointerDown={startDrag} onPointerMove={move}
+      onLostPointerCapture={() => { drag.current = null }}>
+      {children}
+    </aside>
   )
 }
 
