@@ -158,11 +158,11 @@ export const hobbies = [
     desc: '耳朵不能闲着',
     type: 'album',
     items: [
-      { cover: 'music/heyjude.webp', audio: 'music/heyjude.mp3' },
-      { cover: 'music/people.webp', audio: 'music/people.mp3' },
-      { cover: 'music/selflove.webp', audio: 'music/Self-love.mp3' },
-      { cover: 'music/notsad.webp', audio: 'music/sunyanzi-notsad.mp3' },
-      { cover: 'music/tianlong.webp', audio: 'music/xusong-tianlong.mp3' },
+      { title: 'Hey Jude', cover: 'music/heyjude.webp', audio: 'music/heyjude.mp3' },
+      { title: 'People', cover: 'music/people.webp', audio: 'music/people.mp3' },
+      { title: 'Self Love', cover: 'music/selflove.webp', audio: 'music/Self-love.mp3' },
+      { title: '我不难过', cover: 'music/notsad.webp', audio: 'music/sunyanzi-notsad.mp3' },
+      { title: '天龙八部之宿敌', cover: 'music/tianlong.webp', audio: 'music/xusong-tianlong.mp3' },
     ],
   },
   {

@@ -1,0 +1,29 @@
+.music-mini {
+  position: fixed;
+  z-index: 310;
+  left: max(14px, env(safe-area-inset-left));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: 54px 1fr;
+  align-items: center;
+  gap: 10px;
+  width: min(244px, calc(100vw - 28px));
+  padding: 10px 30px 8px 10px;
+  overflow: hidden;
+  border: 1px solid #c7d4cf;
+  border-radius: 16px;
+  background: #fafcf9;
+  color: #203c35;
+  box-shadow: 0 6px 24px #17372e29;
+}
+.music-mini img { width: 54px; height: 54px; border-radius: 50%; object-fit: cover; }
+.music-mini__body { min-width: 0; }
+.music-mini strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .86rem; }
+.music-mini__controls { display: flex; align-items: center; }
+.music-mini button { border: 0; background: transparent; color: inherit; cursor: pointer; }
+.music-mini__controls button { width: 36px; height: 34px; border-radius: 8px; font-size: .74rem; }
+.music-mini button:hover, .music-mini button:focus-visible { background: #e2eee8; }
+.music-mini__close { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; border-radius: 50%; font-size: 19px; }
+.music-mini__progress { position: absolute; inset: auto 0 0; height: 3px; background: #e2e9e5; }
+.music-mini__progress span { display: block; height: 100%; background: #098982; }
+.music-mini small { grid-column: 1 / -1; }

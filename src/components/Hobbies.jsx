@@ -1,4 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import './MusicPlayer.css'
 import { hobbies } from '../content.js'
 import SectionHeading from './SectionHeading.jsx'
 import HobbyDesk from './HobbyDesk.jsx'
@@ -7,6 +9,33 @@ export default function Hobbies() {
   const [openId, setOpenId] = useState(null)
   const [origin, setOrigin] = useState(null)
   const hobby = hobbies.find((entry) => entry.id === openId)
+
+  const tracks = hobbies.find((entry) => entry.id === 'music').items
+  const audioRef = useRef(null)
+  const [trackIndex, setTrackIndex] = useState(null)
+  const [paused, setPaused] = useState(true)
+  const [progress, setProgress] = useState(0)
+  const [miniVisible, setMiniVisible] = useState(false)
+  const [playError, setPlayError] = useState(false)
+  const playRequest = useRef(0)
+
+  function playSong(index) {
+    const audio = audioRef.current
+    const request = ++playRequest.current
+    const src = assetUrl(tracks[index].audio)
+    setPlayError(false)
+    if (audio.getAttribute('src') !== src) {
+      audio.src = src
+      setTrackIndex(index)
+      setProgress(0)
+    } else if (!audio.paused) {
+      audio.pause()
+      return
+    }
+    audio.play().catch((error) => {
+      if (request === playRequest.current && error.name !== 'AbortError') setPlayError(true)
+    })
+  }
 
   const open = (id, el) => {
     if (el) {
@@ -43,10 +72,42 @@ export default function Hobbies() {
         <HobbyDesk hobbies={hobbies} onOpen={open} />
       </div>
 
+      <audio
+        ref={audioRef}
+        preload="none"
+        onPlaying={() => { setPaused(false); setMiniVisible(true); setPlayError(false) }}
+        onPause={() => setPaused(true)}
+        onEnded={() => setPaused(true)}
+        onError={() => { setPaused(true); setPlayError(true) }}
+        onTimeUpdate={({ currentTarget: audio }) => {
+          setProgress(audio.duration > 0 ? 100 * audio.currentTime / audio.duration : 0)
+        }}
+      />
+      {miniVisible && trackIndex !== null && openId !== 'music' && createPortal(
+        <aside className="music-mini" aria-label="迷你音乐播放器">
+          <img src={assetUrl(tracks[trackIndex].cover)} alt="" />
+          <div className="music-mini__body">
+            <strong aria-live="polite">{tracks[trackIndex].title}</strong>
+            <div className="music-mini__controls">
+              <button type="button" aria-label="上一首" onClick={() => playSong((trackIndex + tracks.length - 1) % tracks.length)}>◀◀</button>
+              <button type="button" aria-label={paused ? '继续播放' : '暂停'} onClick={() => playSong(trackIndex)}>{paused ? '▶' : '❚❚'}</button>
+              <button type="button" aria-label="下一首" onClick={() => playSong((trackIndex + 1) % tracks.length)}>▶▶</button>
+            </div>
+          </div>
+          {paused && <button type="button" className="music-mini__close" aria-label="关闭迷你播放器" onClick={() => setMiniVisible(false)}>×</button>}
+          <div className="music-mini__progress" aria-hidden="true"><span style={{ width: `${progress}%` }} /></div>
+          {playError && <small role="status">播放失败，请重试</small>}
+        </aside>, document.body
+      )}
       {hobby && (
         <BookReader
           hobby={hobby}
           origin={origin}
+          playing={paused ? null : trackIndex}
+          trackIndex={trackIndex}
+          progress={progress}
+          playSong={playSong}
+          playError={playError}
           onClose={() => setOpenId(null)}
         />
       )}
@@ -72,12 +133,9 @@ function tilt(i, total) {
   return table[i % table.length]
 }
 
-function BookReader({ hobby, origin, onClose }) {
+function BookReader({ hobby, origin, onClose, playing, trackIndex, progress, playSong, playError }) {
   const [closing, setClosing] = useState(false)
   const [viewer, setViewer] = useState(null)
-  const [playing, setPlaying] = useState(null)
-  const [progress, setProgress] = useState(0)
-  const audioRef = useRef(null)
   const stageRef = useRef(null)
 
   const canZoomClick = hobby.title === '相册' || hobby.title === '电竞' || hobby.title === '运动'
@@ -116,10 +174,7 @@ function BookReader({ hobby, origin, onClose }) {
     return () => window.removeEventListener('keydown', onKey)
   })
 
-  useEffect(() => () => { if (audioRef.current) audioRef.current.pause() }, [])
-
   const close = () => {
-    if (audioRef.current) audioRef.current.pause()
     const el = stageRef.current
     setClosing(true)
     if (el) {
@@ -130,26 +185,6 @@ function BookReader({ hobby, origin, onClose }) {
       el.style.opacity = '0'
     }
     window.setTimeout(onClose, 460)
-  }
-
-  const playSong = (idx) => {
-    const item = hobby.items[idx]
-    if (!audioRef.current) audioRef.current = new Audio()
-    const a = audioRef.current
-    if (playing === idx) {
-      a.pause()
-      setPlaying(null)
-      return
-    }
-    a.src = assetUrl(item.audio)
-    a.currentTime = 0
-    setProgress(0)
-    a.ontimeupdate = () => {
-      if (a.duration) setProgress(Math.min(100, (a.currentTime / a.duration) * 100))
-    }
-    a.play().catch(() => {})
-    setPlaying(idx)
-    a.onended = () => { setPlaying(null); setProgress(0) }
   }
 
   return (
@@ -164,6 +199,7 @@ function BookReader({ hobby, origin, onClose }) {
             <span className="br-head__icon" aria-hidden="true">{hobby.icon}</span>
             <h3 className="br-head__title">{hobby.title}</h3>
             {hobby.desc && <span className="br-head__desc">{hobby.desc}</span>}
+            {isMusic && playError && <small role="status">播放失败，请重试</small>}
           </header>
 
           <div className={`photo-stage photo-stage--${hobby.items.length}`}>
@@ -184,14 +220,14 @@ function BookReader({ hobby, origin, onClose }) {
                         type="button"
                         className={`photo__play ${playing === i ? 'is-playing' : ''}`}
                         onClick={(e) => { e.stopPropagation(); playSong(i) }}
-                        aria-label="播放"
+                        aria-label={`${playing === i ? '暂停' : '播放'} ${it.title}`}
                       >
                         {playing === i ? '❚❚' : '▶'}
                       </button>
-                      <div className={`photo__progress ${playing === i ? 'is-active' : ''}`}>
+                      <div className={`photo__progress ${trackIndex === i ? 'is-active' : ''}`}>
                         <div
                           className="photo__progressBar"
-                          style={{ width: playing === i ? `${progress}%` : '0%' }}
+                          style={{ width: trackIndex === i ? `${progress}%` : '0%' }}
                         />
                       </div>
                     </>
