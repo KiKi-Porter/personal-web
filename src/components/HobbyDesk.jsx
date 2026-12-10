@@ -92,16 +92,44 @@ function mountDesk(stage, buttons, select, setReady) {
 
   let frame = 0
   let disposed = false
+  let hovered
+  let previousTime = 0
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
   const requestRender = () => {
     if (disposed || frame) return
-    frame = requestAnimationFrame(() => {
+    frame = requestAnimationFrame((time) => {
       frame = 0
-      if (!renderer.getContext().isContextLost()) renderer.render(scene, camera)
+      if (renderer.getContext().isContextLost()) return
+      const seconds = previousTime ? Math.min((time - previousTime) / 1000, 0.05) : 1 / 60
+      previousTime = time
+      let moving = false
+      for (const pose of poses) {
+        const target = !reducedMotion.matches && hovered === pose.id ? 1 : 0
+        const next = THREE.MathUtils.damp(pose.amount, target, 16, seconds)
+        pose.amount = Math.abs(next - target) < 0.004 ? target : next
+        pose.object.position.y = pose.y + pose.lift * pose.amount
+        pose.object.rotation.y = pose.angle + pose.turn * pose.amount
+        if (pose.amount !== target) moving = true
+      }
+      renderer.render(scene, camera)
+      if (moving) requestRender()
+      else previousTime = 0
     })
   }
   const { entries } = createDesk(scene, requestRender)
-  const pickables = entries.map(({ object }) => object)
   scene.updateMatrixWorld(true)
+  const poses = entries.map(({ id, object }) => ({
+    id, object, y: object.position.y, angle: object.rotation.y, amount: 0,
+    lift: id === 'movie' ? 0.12 : 0.25,
+    turn: id === 'movie' ? 0.045 : 0.085,
+  }))
+  // Keep the resting silhouette clickable while the visible object lifts away.
+  const pickables = entries.map(({ object }) => {
+    const hitArea = object.clone()
+    object.matrixWorld.decompose(hitArea.position, hitArea.quaternion, hitArea.scale)
+    hitArea.updateMatrixWorld(true)
+    return hitArea
+  })
   const projection = new THREE.Vector3()
   const resize = () => {
     const { clientWidth: width, clientHeight: height } = stage
@@ -132,18 +160,24 @@ function mountDesk(stage, buttons, select, setReady) {
     pointer.set((event.clientX - bounds.left) / bounds.width * 2 - 1, 1 - (event.clientY - bounds.top) / bounds.height * 2)
     ray.setFromCamera(pointer, camera)
     let object = ray.intersectObjects(pickables, true)[0]?.object
+    if (!object && hovered) {
+      const lifted = entries.find(({ id }) => id === hovered)
+      object = ray.intersectObject(lifted.object, true)[0]?.object
+    }
     while (object && !object.userData.hobby) object = object.parent
     return object?.userData.hobby
   }
-  let hovered
   function highlight(id) {
     if (id === hovered) return
     buttons.querySelector('.is-hovered')?.classList.remove('is-hovered')
     if (id) buttons.querySelector(`[data-hobby="${id}"]`)?.classList.add('is-hovered')
     stage.style.cursor = id ? 'pointer' : ''
     hovered = id
+    requestRender()
   }
-  const move = (event) => highlight(hobbyAt(event))
+  const move = (event) => {
+    if (event.pointerType !== 'touch') highlight(hobbyAt(event))
+  }
   const leave = () => highlight()
   const click = (event) => {
     const id = hobbyAt(event)
