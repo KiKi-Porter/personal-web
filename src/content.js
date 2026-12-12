@@ -23,13 +23,13 @@ export const profile = {
   headline: '',
   tagline: '',
   poem: [
-    '我并不期待人生可以过得顺利，',
-    '但我希望碰到难关的时候，',
-    '自己可以是它的对手。',
+    '悟已往之不谏，',
+    '知来者之可追。',
+    '实迷途其未远，',
+    '觉今是而昨非。',
   ],
-  intro:
-    '我并不期待人生可以过得顺利，但我希望碰到难关的时候，自己可以是它的对手。',
-  quoteAuthor: '——《加缪手记》',
+  intro: '悟已往之不谏，知来者之可追。实迷途其未远，觉今是而昨非。',
+  quoteAuthor: '陶渊明《归去来兮辞》',
   chips: [],
   email: '15971743400@163.com',
   socials: [
@@ -233,13 +233,13 @@ export const hobbies = [
 ]
 
 export const now = {
-  updated: '2026 年 11 月',
+  updated: '2026 年 12 月',
   items: [
-    { label: '最近在忙', value: '论文怎么这么难写，还有审稿能不能快一点' },
-    { label: '最近在读', value: '《最近没读》' },
-    { label: '最近在学', value: '网页设计（THIS IS）' },
-    { label: '最近在听', value: '当恩怨各一半~我怎么圈揽' },
-    { label: '最近的小目标', value: '顺利毕业（长远目标）' },
+    { label: '最近在忙', value: '实习、找工作、大论文' },
+    { label: '最近在读', value: '《唐诗三百首》' },
+    { label: '最近在学', value: '抗体源化' },
+    { label: '最近在听', value: '梁博' },
+    { label: '最近的小目标', value: '年前写完大论文' },
   ],
 }
 

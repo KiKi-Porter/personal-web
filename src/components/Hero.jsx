@@ -1,16 +1,12 @@
 import { profile } from '../content.js'
 import EyesFollow from './EyesFollow.jsx'
 import GlowCursor from './GlowCursor.jsx'
+import './Hero.css'
 
 export default function Hero() {
   return (
-    <section id="home" className="hero-full">
-      {/* 人物：纯净眼神追视 */}
-      <div className="hero-character">
-        <EyesFollow />
-      </div>
-
-      {/* 鼠标光迹 */}
+    <section id="home" className="intro-scene" aria-labelledby="intro-name">
+      <EyesFollow />
       <GlowCursor
         className="hero-glow"
         color="#00c2ff"
@@ -26,51 +22,26 @@ export default function Hero() {
         quality="high"
         theme="light"
       />
-
-      <div className="hero-full__grid">
-        {/* 左：主文案 */}
-        <div className="hero-full__copy">
-          <p className="hero__hi hero__hi--caps">
-            <span className="wave">👋</span> {profile.greeting}
-            <span className="hero__hi-sub">I AM</span>
-          </p>
-          <h1 className="hero__name">
-            {profile.name}
-            <span className="hero__dot">.</span>
-          </h1>
-          <figure className="hero__poem">
-            <blockquote className="hero__poem-lines">
-              {profile.poem.map((line) => (
-                <p key={line}>{line}</p>
-              ))}
-            </blockquote>
-            <figcaption className="hero__poem-author">{profile.quoteAuthor}</figcaption>
+      <div className="intro-scene__inner">
+        <div className="intro-scene__title">
+          <p>{profile.greeting}, I AM</p>
+          <h1 id="intro-name">{profile.name}<span>.</span></h1>
+        </div>
+        <div className="intro-scene__copy">
+          <figure>
+            <blockquote>{profile.poem.map(line => <p key={line}>{line}</p>)}</blockquote>
+            <figcaption>{profile.quoteAuthor}</figcaption>
           </figure>
-          <div className="hero__cta">
-            <a className="btn" href="#works" onClick={(e) => smooth(e, 'works')}>
-              看看我的作品
-            </a>
-            <a className="btn btn--ghost" href={`mailto:${profile.email}`}>
-              打个招呼
-            </a>
+          <div className="intro-scene__links">
+            <a className="btn" href="#works">看看我的作品 <span aria-hidden="true">↓</span></a>
+            <a href={`mailto:${profile.email}`}>打个招呼 ↗</a>
           </div>
-          <ul className="hero__socials">
-            {profile.socials.map((s) => (
-              <li key={s.label}>
-                <a href={s.href} target="_blank" rel="noreferrer">
-                  {s.label}
-                  <span aria-hidden="true"> ↗</span>
-                </a>
-              </li>
-            ))}
-          </ul>
+        </div>
+        <div className="intro-scene__foot">
+          {profile.socials.map(s => <a key={s.label} href={s.href} target="_blank" rel="noreferrer">{s.label} ↗</a>)}
+          <a href="#about">关于我 ↓</a>
         </div>
       </div>
     </section>
   )
-}
-
-function smooth(e, id) {
-  e.preventDefault()
-  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }

@@ -1,176 +1,134 @@
 import { useEffect, useRef } from 'react'
 
-const CLAMP = (v, a, b) => Math.min(b, Math.max(a, v))
-const N = 241
-
-// 角度(0=右,90=上,180=左,270=下) → 帧号（按源视频逐帧实测的方向）
-const ANCHORS = [
-  { a: 0, i: 150 },   // 右：#150 瞳孔明显偏画面右侧
-  { a: 45, i: 170 },  // 右上：#160-170 偏右且上抬
-  { a: 90, i: 30 },   // 上：#20-30 上抬、水平居中
-  { a: 135, i: 45 },  // 左上：#40-50 上抬且偏画面左侧
-  { a: 180, i: 80 },  // 左：#70-80 瞳孔明显偏画面左侧
-  { a: 225, i: 105 }, // 左下：#100-110 偏左且略低
-  { a: 270, i: 10 },  // 下：#10 瞳孔位置最低
-  { a: 315, i: 135 }, // 右下：#130-140 偏右且略低
+// Original 24 fps clip, indexed from zero. Up → left → down → right → up.
+// Compress held poses and skip the blink at 118–121. Frames 174 and 21 match.
+const keys = [
+  [0, 21], [6, 37], [12, 48], [20, 55], [32, 58], [45, 60], [60, 62], [75, 64],
+  [90, 73], [102, 83], [115, 90], [135, 96], [150, 98], [165, 100], [180, 108],
+  [197, 116], [205, 117], [218, 122], [232, 123], [248, 125], [260, 128],
+  [270, 138], [281, 145], [300, 148], [315, 150], [328, 152], [342, 159], [354, 166], [360, 174],
 ]
-const urlOf = (base, i) => `${base}eyeframes/all/f${String(i).padStart(3, '0')}.webp`
+const url = i => `${import.meta.env.BASE_URL}gaze/${i}.webp`
+const wrap = angle => ((angle % 360) + 360) % 360
+const shortest = (from, to) => wrap(to - from + 180) - 180
 
-function destFor(x, y) {
-  const mag = Math.hypot(x, y)
-  if (mag <= 0.15) return 0
-  const ang = ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360
-  let best = ANCHORS[0]
-  let bd = 999
-  for (const d of ANCHORS) {
-    const diff = Math.abs(((ang - d.a + 540) % 360) - 180)
-    if (diff < bd) {
-      bd = diff
-      best = d
-    }
-  }
-  return best.i
+function frameAt(angle) {
+  const a = wrap(angle)
+  const end = keys.findIndex(([degrees]) => degrees > a)
+  const [startAngle, first] = keys[end - 1]
+  const [endAngle, last] = keys[end]
+  const t = (a - startAngle) / (endAngle - startAngle)
+  if (first === 117) return t < 0.5 ? first : last
+  return Math.round(first + (last - first) * t)
 }
 
 export default function EyesFollow() {
-  const wrapRef = useRef(null)
-  const imgRef = useRef(null)
-
+  const portrait = useRef(null)
+  const image = useRef(null)
   useEffect(() => {
-    const el = wrapRef.current
-    const img = imgRef.current
-    if (!el || !img) return
-    const base = import.meta.env.BASE_URL
-    const q = new URLSearchParams(window.location.search)
-    const gxq = q.get('gx')
-    const gyq = q.get('gy')
-
-    for (let i = 0; i < N; i++) {
-      const pre = new Image()
-      pre.src = urlOf(base, i)
+    const root = portrait.current
+    const hero = root.closest('#home')
+    const img = image.current
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const cache = new Map()
+    let angle = 0, target = null, previous = 0, raf = 0, wanted = 0, disposed = false
+    let idleTimer
+    let shown = null
+    function show(frame, direction) {
+      if (img.src !== frame.src) img.src = frame.src
+      shown = direction
     }
-
-    const target = { x: 0, y: 0 }
-    const cur = { x: 0, y: 0 }
-    let lastMove = 0
-    let forced = false
-    let frame = 0
-    let last = -1
-
-    // 追视原点 = “两眼中心”（按 object-fit: cover 换算到视口）
-    const eyeAnchor = () => {
-      const r = img.getBoundingClientRect()
-      const nw = img.naturalWidth || 800
-      const nh = img.naturalHeight || 450
-      const scale = Math.max(r.width / nw, r.height / nh)
-      const dw = nw * scale
-      const dh = nh * scale
-      const ox = r.left + (r.width - dw) / 2
-      const oy = r.top + (r.height - dh) / 2
-      return { x: ox + dw * 0.5, y: oy + dh * 0.44 }
-    }
-
-    const applyPoint = (px, py) => {
-      const a = eyeAnchor()
-      const MAXR = 0.42 * Math.min(window.innerWidth, window.innerHeight) // 同一个半径，保持角度不变形
-      let nx = (px - a.x) / MAXR
-      let ny = -(py - a.y) / MAXR // 屏幕 y 向下 → 数学 y 向上
-      const len = Math.hypot(nx, ny)
-      if (len > 1) { nx /= len; ny /= len }
-      target.x = nx
-      target.y = ny
-    }
-
-    if (gxq !== null && gyq !== null) {
-      target.x = CLAMP(parseFloat(gxq) || 0, -1, 1)
-      target.y = CLAMP(-(parseFloat(gyq) || 0), -1, 1)
-      cur.x = target.x; cur.y = target.y
-      forced = true
-      frame = destFor(cur.x, cur.y)
-    } else if (q.get('px') !== null && q.get('py') !== null) {
-      applyPoint(parseFloat(q.get('px')) || 0, parseFloat(q.get('py')) || 0)
-      cur.x = target.x; cur.y = target.y
-      forced = true
-      frame = destFor(cur.x, cur.y)
-    }
-
-    const draw = (fr) => {
-      const i = Math.max(0, Math.min(N - 1, Math.round(fr)))
-      if (i !== last) {
-        img.src = urlOf(base, i)
-        last = i
+    function load(i) {
+      if (cache.has(i)) return cache.get(i)
+      const frame = new Image()
+      frame.onload = () => {
+        if (!disposed && wanted === i) show(frame, angle)
       }
+      frame.src = url(i)
+      cache.set(i, frame)
+      return frame
     }
-    draw(frame)
-
-    // 只有指针真的落在人物层可见矩形内才追视（离开即回到正视）
-    const inHero = (e) => {
-      const r = el.getBoundingClientRect()
-      if (r.width < 1 || r.height < 1) return false
-      const visibleTop = Math.max(r.top, 0)
-      const visibleBottom = Math.min(r.bottom, window.innerHeight)
-      const visibleLeft = Math.max(r.left, 0)
-      const visibleRight = Math.min(r.right, window.innerWidth)
-      if (visibleBottom <= visibleTop || visibleRight <= visibleLeft) return false
-      return (
-        e.clientX >= visibleLeft &&
-        e.clientX <= visibleRight &&
-        e.clientY >= visibleTop &&
-        e.clientY <= visibleBottom
-      )
-    }
-
-    const onMove = (e) => {
-      if (!inHero(e)) {
-        lastMove = 0
-        return
+    function draw() {
+      wanted = frameAt(angle)
+      const frame = load(wanted)
+      // Use only already-loaded poses along the arc travelled, never past the target.
+      if (frame.naturalWidth) show(frame, angle)
+      else if (shown !== null) {
+        const arc = shortest(shown, angle)
+        for (let offset = 1; offset < Math.abs(arc); offset++) {
+          const direction = wrap(angle - Math.sign(arc) * offset)
+          const near = cache.get(frameAt(direction))
+          if (near?.naturalWidth) {
+            show(near, direction)
+            break
+          }
+        }
+      } else {
+        const nearest = Math.round(angle / 45) * 45
+        const preview = load(frameAt(nearest))
+        if (preview.naturalWidth) show(preview, nearest)
       }
-      applyPoint(e.clientX, e.clientY)
-      lastMove = performance.now()
+      root.classList.add('is-following')
     }
-
-    const onLeave = () => {
-      lastMove = 0
+    function tick(time) {
+      const dt = previous ? time - previous : 16
+      previous = time
+      const delta = shortest(angle, target)
+      angle = wrap(angle + delta * (1 - Math.exp(-dt / 55)))
+      if (Math.abs(delta) < 0.4) angle = target
+      draw()
+      raf = angle === target ? 0 : requestAnimationFrame(tick)
     }
-    window.addEventListener('pointermove', onMove, { passive: true })
-    window.addEventListener('scroll', onLeave, { passive: true })
-    window.addEventListener('pointerout', onLeave, { passive: true })
-    document.addEventListener('mouseleave', onLeave)
-
-    let raf = 0
-    const tick = (now) => {
-      const heroVisible = el.getBoundingClientRect().bottom > 0
-      const idle = !forced && (!heroVisible || now - lastMove > 1200)
-      let tx = target.x, ty = target.y
-      if (idle) { tx = 0; ty = 0 }
-      cur.x += (tx - cur.x) * 0.2
-      cur.y += (ty - cur.y) * 0.2
-
-      const dest = idle ? 0 : destFor(cur.x, cur.y)
-      const diff = dest - frame
-      if (Math.abs(diff) < 0.6) frame = dest
-      else frame += Math.sign(diff) * Math.min(Math.abs(diff), 6)
-      draw(frame)
-      raf = requestAnimationFrame(tick)
-    }
-    raf = requestAnimationFrame(tick)
-
-    return () => {
+    function reset() {
+      clearTimeout(idleTimer)
       cancelAnimationFrame(raf)
-      window.removeEventListener('pointermove', onMove)
-      window.removeEventListener('scroll', onLeave)
-      window.removeEventListener('pointerout', onLeave)
-      document.removeEventListener('mouseleave', onLeave)
+      raf = 0
+      target = null
+      wanted = 0
+      shown = null
+      root.classList.remove('is-following')
+    }
+    function follow(event) {
+      if (reduced.matches) return
+      const bounds = hero.getBoundingClientRect()
+      if (event.clientY < bounds.top || event.clientY > bounds.bottom) return reset()
+      const rect = root.getBoundingClientRect()
+      const dx = event.clientX - (rect.left + rect.width / 2)
+      const dy = event.clientY - (rect.top + rect.height * 0.405)
+      if (Math.hypot(dx, dy) < rect.height * 0.055) return reset()
+      const next = wrap(Math.atan2(-dx, -dy) * 180 / Math.PI)
+      if (target === null) angle = next
+      target = next
+      clearTimeout(idleTimer)
+      idleTimer = setTimeout(reset, 1200)
+      if (!raf) {
+        previous = 0
+        raf = requestAnimationFrame(tick)
+      }
+    }
+    // Warm only the principal directions. Intermediate poses load on demand.
+    const warm = setTimeout(() => {
+      if (!reduced.matches) for (let a = 0; a < 360; a += 45) load(frameAt(a))
+    }, 300)
+    const release = e => { if (e.pointerType === 'touch') reset() }
+    const events = { pointermove: follow, pointerdown: follow, pointerup: release, pointercancel: reset, blur: reset, resize: reset, scroll: reset }
+    for (const [name, fn] of Object.entries(events)) window.addEventListener(name, fn, { passive: true })
+    document.documentElement.addEventListener('pointerleave', reset)
+    reduced.addEventListener('change', reset)
+    return () => {
+      disposed = true
+      clearTimeout(warm)
+      reset()
+      for (const [name, fn] of Object.entries(events)) window.removeEventListener(name, fn)
+      document.documentElement.removeEventListener('pointerleave', reset)
+      reduced.removeEventListener('change', reset)
     }
   }, [])
 
   return (
-    <div className="hero-eyes-wrap" ref={wrapRef}>
-      <div className="hero-char">
-        <div className="hero-char__stage">
-          <img className="hero-char__img" ref={imgRef} alt="KiKi" />
-        </div>
-      </div>
+    <div className="portrait" ref={portrait}>
+      <img src={url(0)} alt="KiKi" fetchPriority="high" draggable="false" />
+      <img className="portrait__pose" ref={image} src={url(0)} alt="" draggable="false" />
     </div>
   )
 }
